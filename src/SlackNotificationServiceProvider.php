@@ -58,15 +58,21 @@ class SlackNotificationServiceProvider extends ServiceProvider
             __DIR__.'/helpers/config/bugbell.php' => config_path('bugbell.php'),
         ], 'slack-notifier-config');
 
-        // Publish views
+// Publish views
         $this->publishes([
             __DIR__.'/views' => resource_path('views/vendor/slack-notifier'),
         ], 'slack-notifier-views');
+
+        // Publish assets (JavaScript, CSS, images)
+        $this->publishes([
+            __DIR__.'/public' => public_path('vendor/bugbell'),
+        ], 'slack-notifier-assets');
 
         // Publish all resources
         $this->publishes([
             __DIR__.'/helpers/config/bugbell.php' => config_path('bugbell.php'),
             __DIR__.'/views' => resource_path('views/vendor/slack-notifier'),
+            __DIR__.'/public' => public_path('vendor/bugbell'),
         ], 'slack-notifier');
 
         // Register commands
