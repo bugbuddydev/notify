@@ -3,6 +3,7 @@
 namespace Ade\BugBell\Services;
 
 use Ade\BugBell\Repositories\Contracts\ErrorLogRepositoryInterface;
+use Ade\BugBell\Repositories\SettingsRepository;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
@@ -16,10 +17,13 @@ class ErrorLogService
 
     protected $config;
 
+    protected $settings;
+
     public function __construct(ErrorLogRepositoryInterface $repository)
     {
         $this->repository = $repository;
         $this->config = Config::get('bugbell');
+        $this->settings = app(SettingsRepository::class);
     }
 
     /**
@@ -27,7 +31,8 @@ class ErrorLogService
      */
     public function logError(Throwable $exception, array $context = []): bool
     {
-        if (! ($this->config['error_logging']['enabled'] ?? true)) {
+        // Use SettingsRepository instead of Config to check if enabled
+        if (! ($this->settings->get('error_logging.enabled', true))) {
             return false;
         }
 
@@ -69,6 +74,7 @@ class ErrorLogService
             'context' => json_encode($context),
             'occurred_at' => Carbon::now()->toISOString(),
             'created_at' => Carbon::now()->toISOString(),
+            'notified' => false, // Default to false
         ];
     }
 
@@ -218,7 +224,8 @@ class ErrorLogService
      */
     protected function cleanup(): void
     {
-        $retentionDays = $this->config['error_logging']['retention_days'] ?? 30;
+        // Use SettingsRepository instead of Config
+        $retentionDays = $this->settings->get('error_logging.retention_days', 30);
         $this->repository->deleteOld($retentionDays);
     }
 

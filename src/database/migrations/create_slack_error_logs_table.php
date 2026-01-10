@@ -29,14 +29,15 @@ class CreateSlackErrorLogsTable extends Migration
             $table->longText('trace');
             $table->string('request_uri')->nullable();
             $table->string('request_method')->nullable();
-            $table->longText('request_data')->nullable();
-            $table->longText('headers')->nullable();
-            $table->unsignedBigInteger('user_id')->nullable();
+            $table->longText('request_data')->nullable(); // JSON
+            $table->longText('headers')->nullable();      // JSON
+            $table->string('user_id')->nullable();        // String to support UUIDs
             $table->string('user_agent')->nullable();
             $table->string('ip_address')->nullable();
-            $table->longText('context')->nullable();
-            $table->timestamp('occurred_at');
-            $table->timestamp('created_at');
+            $table->longText('context')->nullable();      // JSON
+            $table->dateTime('occurred_at');
+            $table->boolean('notified')->default(false);  // Track if notification was sent
+            $table->timestamps();
 
             $table->index('occurred_at');
             $table->index('message');
