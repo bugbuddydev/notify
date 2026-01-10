@@ -101,9 +101,9 @@
                             Settings
                         </a>
                         <hr class="my-1 border-stone-300 dark:border-slate-600">
-                        <a href="{{ route('bugbell.logout') }}" class="block px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-stone-200 dark:hover:bg-slate-600">
+                        <button onclick="performLogout()" class="block w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-stone-200 dark:hover:bg-slate-600">
                             Logout
-                        </a>
+                        </button>
                     </div>
                 </div>
             </div>

@@ -7,13 +7,20 @@ use Illuminate\Support\Facades\Schema;
 class CreateSlackErrorLogsTable extends Migration
 {
     /**
+     * The database connection that should be used by the migration.
+     *
+     * @var string
+     */
+    protected $connection = 'ade_bugbell_sqlite';
+
+    /**
      * Run the migrations.
      *
      * @return void
      */
     public function up()
     {
-        Schema::create('slack_error_logs', function (Blueprint $table) {
+        Schema::connection('ade_bugbell_sqlite')->create('slack_error_logs', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->text('message');
             $table->integer('code')->nullable();
@@ -43,6 +50,6 @@ class CreateSlackErrorLogsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('slack_error_logs');
+        Schema::connection('ade_bugbell_sqlite')->dropIfExists('slack_error_logs');
     }
 }

@@ -78,6 +78,7 @@ class SetupSlackNotifierCommand extends Command
             $this->call('migrate', [
                 '--database' => 'ade_bugbell_sqlite',
                 '--path' => $migrationPath,
+                '--realpath' => true,
                 '--force' => true,
             ]);
 
