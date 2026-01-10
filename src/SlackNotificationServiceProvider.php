@@ -37,6 +37,14 @@ class SlackNotificationServiceProvider extends ServiceProvider
                 return $app->make(\Ade\BugBell\Repositories\SqliteErrorLogRepository::class);
             }
         );
+
+        // Register SettingsRepository as singleton (reads from SQLite database)
+        $this->app->singleton(
+            \Ade\BugBell\Repositories\SettingsRepository::class,
+            function ($app) {
+                return new \Ade\BugBell\Repositories\SettingsRepository();
+            }
+        );
     }
 
     public function boot()

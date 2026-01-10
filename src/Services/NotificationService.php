@@ -2,7 +2,7 @@
 
 namespace Ade\BugBell\Services;
 
-use Illuminate\Support\Facades\Config;
+use Ade\BugBell\Repositories\SettingsRepository;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -10,11 +10,11 @@ use Throwable;
 
 class NotificationService
 {
-    protected $config;
+    protected $settings;
 
-    public function __construct()
+    public function __construct(?SettingsRepository $settings = null)
     {
-        $this->config = Config::get('bugbell');
+        $this->settings = $settings ?? app(SettingsRepository::class);
     }
 
     /**
@@ -22,11 +22,11 @@ class NotificationService
      */
     public function notify(Throwable $exception, array $context = [])
     {
-        if (! ($this->config['notifications']['enabled'] ?? true)) {
+        if (! $this->settings->isNotificationsEnabled()) {
             return;
         }
 
-        $receivers = $this->getEnabledReceivers();
+        $receivers = $this->settings->getEnabledReceivers();
 
         if (empty($receivers) || in_array('none', $receivers)) {
             return;
@@ -59,34 +59,22 @@ class NotificationService
     }
 
     /**
-     * Get enabled receivers from configuration
-     */
-    protected function getEnabledReceivers()
-    {
-        $receivers = $this->config['notifications']['receivers'] ?? 'slack';
-
-        if (is_string($receivers)) {
-            return array_map('trim', explode(',', $receivers));
-        }
-
-        return is_array($receivers) ? $receivers : ['slack'];
-    }
-
-    /**
      * Send notification to Slack
      */
     public function notifySlack(Throwable $exception, array $context = [])
     {
-        if (! ($this->config['slack']['enabled'] ?? true)) {
+        if (! $this->settings->isChannelEnabled('slack')) {
             return;
         }
 
-        $webhookUrl = $this->config['slack']['webhook_url'] ?? null;
+        $webhookUrl = $this->settings->getWebhookUrl('slack');
         if (! $webhookUrl) {
             return;
         }
 
+        $slackSettings = $this->settings->getChannelSettings('slack');
         $request = request();
+
         $sections = [
             [
                 'label' => ':warning: Error Encountered :boom:',
@@ -132,12 +120,12 @@ class NotificationService
         $payload = [
             'text' => $request ? $request->url() : 'Error Notification',
             'blocks' => $blocks,
-            'username' => $this->config['slack']['username'] ?? 'Error Notifier',
-            'icon_emoji' => $this->config['slack']['icon_emoji'] ?? ':warning:',
+            'username' => $slackSettings['username'] ?? 'BugBell',
+            'icon_emoji' => $slackSettings['icon_emoji'] ?? ':warning:',
         ];
 
-        if (isset($this->config['slack']['channel'])) {
-            $payload['channel'] = $this->config['slack']['channel'];
+        if (! empty($slackSettings['channel'])) {
+            $payload['channel'] = $slackSettings['channel'];
         }
 
         $response = Http::post($webhookUrl, $payload);
@@ -152,17 +140,20 @@ class NotificationService
      */
     public function notifyMail(Throwable $exception, array $context = [])
     {
-        if (! ($this->config['mail']['enabled'] ?? false)) {
+        if (! $this->settings->isChannelEnabled('mail')) {
             return;
         }
 
-        $to = $this->config['mail']['to'] ?? null;
+        $mailSettings = $this->settings->getChannelSettings('mail');
+        $to = $mailSettings['to'] ?? null;
+
         if (! $to) {
             return;
         }
 
         $request = request();
-        $subject = ($this->config['mail']['subject_prefix'] ?? '[Error Alert]').' '.$exception->getMessage();
+        $subjectPrefix = $mailSettings['subject_prefix'] ?? '[BugBell Alert]';
+        $subject = $subjectPrefix.' '.$exception->getMessage();
 
         $data = [
             'exception' => $exception,
@@ -172,10 +163,10 @@ class NotificationService
         ];
 
         try {
-            Mail::send('slack-notifier::emails.error', $data, function ($message) use ($to, $subject) {
+            Mail::send('slack-notifier::emails.error', $data, function ($message) use ($to, $subject, $mailSettings) {
                 $message->to($to)
                     ->subject($subject)
-                    ->from($this->config['mail']['from'] ?? config('mail.from.address'));
+                    ->from($mailSettings['from'] ?? config('mail.from.address'));
             });
         } catch (\Exception $e) {
             Log::error('Mail notification failed: '.$e->getMessage());
@@ -187,16 +178,18 @@ class NotificationService
      */
     public function notifyDiscord(Throwable $exception, array $context = [])
     {
-        if (! ($this->config['discord']['enabled'] ?? false)) {
+        if (! $this->settings->isChannelEnabled('discord')) {
             return;
         }
 
-        $webhookUrl = $this->config['discord']['webhook_url'] ?? null;
+        $webhookUrl = $this->settings->getWebhookUrl('discord');
         if (! $webhookUrl) {
             return;
         }
 
+        $discordSettings = $this->settings->getChannelSettings('discord');
         $request = request();
+
         $embed = [
             'title' => 'Error Encountered',
             'description' => $exception->getMessage(),
@@ -235,12 +228,12 @@ class NotificationService
             'embeds' => [$embed],
         ];
 
-        if (isset($this->config['discord']['username'])) {
-            $payload['username'] = $this->config['discord']['username'];
+        if (! empty($discordSettings['username'])) {
+            $payload['username'] = $discordSettings['username'];
         }
 
-        if (isset($this->config['discord']['avatar_url'])) {
-            $payload['avatar_url'] = $this->config['discord']['avatar_url'];
+        if (! empty($discordSettings['avatar_url'])) {
+            $payload['avatar_url'] = $discordSettings['avatar_url'];
         }
 
         $response = Http::post($webhookUrl, $payload);
@@ -255,11 +248,11 @@ class NotificationService
      */
     public function notifyTeams(Throwable $exception, array $context = [])
     {
-        if (! ($this->config['teams']['enabled'] ?? false)) {
+        if (! $this->settings->isChannelEnabled('teams')) {
             return;
         }
 
-        $webhookUrl = $this->config['teams']['webhook_url'] ?? null;
+        $webhookUrl = $this->settings->getWebhookUrl('teams');
         if (! $webhookUrl) {
             return;
         }
@@ -315,19 +308,20 @@ class NotificationService
      */
     public function notifyTelegram(Throwable $exception, array $context = [])
     {
-        if (! ($this->config['telegram']['enabled'] ?? false)) {
+        if (! $this->settings->isChannelEnabled('telegram')) {
             return;
         }
 
-        $botToken = $this->config['telegram']['bot_token'] ?? null;
-        $chatId = $this->config['telegram']['chat_id'] ?? null;
+        $telegramSettings = $this->settings->getChannelSettings('telegram');
+        $botToken = $telegramSettings['bot_token'] ?? null;
+        $chatId = $telegramSettings['chat_id'] ?? null;
 
         if (! $botToken || ! $chatId) {
             return;
         }
 
         $request = request();
-        $parseMode = $this->config['telegram']['parse_mode'] ?? 'HTML';
+        $parseMode = $telegramSettings['parse_mode'] ?? 'HTML';
 
         // Format message based on parse mode
         if ($parseMode === 'HTML') {
@@ -340,7 +334,7 @@ class NotificationService
             'chat_id' => $chatId,
             'text' => $message,
             'parse_mode' => $parseMode,
-            'disable_notification' => $this->config['telegram']['disable_notification'] ?? false,
+            'disable_notification' => $telegramSettings['disable_notification'] ?? false,
         ];
 
         $url = "https://api.telegram.org/bot{$botToken}/sendMessage";

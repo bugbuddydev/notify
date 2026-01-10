@@ -2,6 +2,7 @@
 
 namespace Ade\BugBell;
 
+use Ade\BugBell\Repositories\SettingsRepository;
 use Ade\BugBell\Services\NotificationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -27,8 +28,9 @@ class SlackNotifier
                 return;
             }
 
-            // Send notifications via configured channels
-            $notificationService = new NotificationService;
+            // Send notifications via configured channels (reads from SQLite)
+            $settings = app(SettingsRepository::class);
+            $notificationService = new NotificationService($settings);
             $notificationService->notify($exception);
 
             // Mark notification as sent
@@ -44,15 +46,15 @@ class SlackNotifier
      */
     protected static function shouldSendNotification(Throwable $exception)
     {
-        $config = Config::get('bugbell');
+        $settings = app(SettingsRepository::class);
 
         // If notifications are disabled, don't send
-        if (! ($config['notifications']['enabled'] ?? true)) {
+        if (! $settings->isNotificationsEnabled()) {
             return false;
         }
 
         // If cooldown is disabled (0 minutes), always send
-        $cooldownMinutes = $config['notifications']['cooldown_minutes'] ?? 30;
+        $cooldownMinutes = $settings->getCooldownMinutes();
         if ($cooldownMinutes <= 0) {
             return true;
         }
@@ -70,8 +72,8 @@ class SlackNotifier
      */
     protected static function markNotificationSent(Throwable $exception)
     {
-        $config = Config::get('bugbell');
-        $cooldownMinutes = $config['notifications']['cooldown_minutes'] ?? 30;
+        $settings = app(SettingsRepository::class);
+        $cooldownMinutes = $settings->getCooldownMinutes();
 
         if ($cooldownMinutes > 0) {
             $errorKey = self::getErrorKey($exception);
@@ -95,10 +97,24 @@ class SlackNotifier
         return md5($message.'|'.$file.'|'.$line);
     }
 
+    /**
+     * Send a custom Slack notification (legacy method)
+     */
     public function notify($message, $webhookUrl = null)
     {
         try {
-            $url = $webhookUrl ?? Config::get('bugbell.slack.webhook_url');
+            // Try to get webhook URL from database first, fallback to config
+            $url = $webhookUrl;
+
+            if (empty($url)) {
+                $settings = app(SettingsRepository::class);
+                $url = $settings->getWebhookUrl('slack');
+            }
+
+            if (empty($url)) {
+                $url = Config::get('bugbell.slack.webhook_url');
+            }
+
             if (empty($url)) {
                 Log::info('Slack webhook URL not configured');
 
