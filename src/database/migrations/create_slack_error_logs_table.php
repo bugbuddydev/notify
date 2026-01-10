@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateSlackErrorLogsTable extends Migration
+return new class extends Migration
 {
     /**
      * The database connection that should be used by the migration.
@@ -53,4 +53,4 @@ class CreateSlackErrorLogsTable extends Migration
     {
         Schema::connection('ade_bugbell_sqlite')->dropIfExists('slack_error_logs');
     }
-}
+};
