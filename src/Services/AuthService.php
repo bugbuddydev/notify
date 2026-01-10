@@ -84,23 +84,35 @@ class AuthService
     }
 
     /**
-     * Get token from request
+     * Get token from request (multiple sources)
      */
     public function getTokenFromRequest($request)
     {
-        // Check Authorization header
+        // 1. Check Authorization header (Bearer token)
         $authHeader = $request->header('Authorization');
         if ($authHeader && strpos($authHeader, 'Bearer ') === 0) {
             return substr($authHeader, 7);
         }
 
-        // Check X-Auth-Token header
+        // 2. Check X-Auth-Token header
         $tokenHeader = $request->header('X-Auth-Token');
         if ($tokenHeader) {
             return $tokenHeader;
         }
 
-        // Check query parameter
+        // 3. Check cookie
+        $cookieToken = $request->cookie('bugbell_token');
+        if ($cookieToken) {
+            return $cookieToken;
+        }
+
+        // 4. Check session
+        $sessionToken = session('bugbell_token');
+        if ($sessionToken) {
+            return $sessionToken;
+        }
+
+        // 5. Check query parameter (last resort)
         $tokenParam = $request->query('token');
         if ($tokenParam) {
             return $tokenParam;

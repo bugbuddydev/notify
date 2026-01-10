@@ -62,12 +62,18 @@ class AuthApiController
 
         \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
 
+        // Store token in session for web requests
+        session(['bugbell_token' => $token]);
+
+        $sessionTimeout = $this->config['auth']['session_timeout'] ?? 120;
+
+        // Return response with token in cookie
         return response()->json([
             'success' => true,
             'message' => 'Authentication successful',
             'token' => $token,
-            'expires_in' => ($this->config['auth']['session_timeout'] ?? 120) * 60,
-        ]);
+            'expires_in' => $sessionTimeout * 60,
+        ])->cookie('bugbell_token', $token, $sessionTimeout);
     }
 
     /**
@@ -133,13 +139,17 @@ class AuthApiController
     }
 
     /**
-     * Logout endpoint (client-side token invalidation)
+     * Logout endpoint (clear session and cookie)
      */
     public function logout(): JsonResponse
     {
+        // Clear session token
+        session()->forget('bugbell_token');
+
+        // Return response that clears the cookie
         return response()->json([
             'success' => true,
-            'message' => 'Logout successful. Please discard your token.',
-        ]);
+            'message' => 'Logout successful',
+        ])->cookie('bugbell_token', '', -1); // Expire the cookie
     }
 }
