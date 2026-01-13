@@ -42,7 +42,7 @@ class SlackNotificationServiceProvider extends ServiceProvider
         $this->app->singleton(
             \Ade\BugBell\Repositories\SettingsRepository::class,
             function ($app) {
-                return new \Ade\BugBell\Repositories\SettingsRepository();
+                return new \Ade\BugBell\Repositories\SettingsRepository;
             }
         );
     }
@@ -66,7 +66,7 @@ class SlackNotificationServiceProvider extends ServiceProvider
             __DIR__.'/helpers/config/bugbell.php' => config_path('bugbell.php'),
         ], 'slack-notifier-config');
 
-// Publish views
+        // Publish views
         $this->publishes([
             __DIR__.'/views' => resource_path('views/vendor/slack-notifier'),
         ], 'slack-notifier-views');

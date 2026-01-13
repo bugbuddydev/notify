@@ -4,6 +4,7 @@ namespace Ade\BugBell\Services;
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class AuthService
@@ -25,21 +26,21 @@ class AuthService
     {
         // 1. Check config first
         $configSecret = $this->config['auth']['jwt_secret'] ?? null;
-        if ($configSecret && !empty($configSecret)) {
+        if ($configSecret && ! empty($configSecret)) {
             return $configSecret;
         }
 
         // 2. Check environment variable
         $envSecret = env('BUGBELL_JWT_SECRET') ?? env('SLACK_NOTIFIER_JWT_SECRET');
-        if ($envSecret && !empty($envSecret)) {
+        if ($envSecret && ! empty($envSecret)) {
             return $envSecret;
         }
 
         // 3. Generate and cache a stable secret (persists across requests)
         $cacheKey = 'bugbell_jwt_secret';
-        
-        return \Illuminate\Support\Facades\Cache::rememberForever($cacheKey, function () {
-            return \Illuminate\Support\Str::random(64);
+
+        return Cache::rememberForever($cacheKey, function () {
+            return Str::random(64);
         });
     }
 

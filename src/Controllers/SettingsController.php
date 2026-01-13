@@ -2,12 +2,15 @@
 
 namespace Ade\BugBell\Controllers;
 
+use Ade\BugBell\Http\Requests\Settings\TestNotificationRequest;
+use Ade\BugBell\Http\Requests\Settings\UpdateSettingsRequest;
+use Ade\BugBell\Services\NotificationService;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
-use Illuminate\Support\Facades\Validator;
 
 class SettingsController
 {
@@ -64,7 +67,7 @@ class SettingsController
                     ],
                 ],
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Fallback to config if database fails
             return $this->getSettingsFromConfig();
         }
@@ -152,7 +155,7 @@ class SettingsController
     /**
      * Update settings - stores in SQLite database
      */
-    public function updateSettings(\Ade\BugBell\Http\Requests\Settings\UpdateSettingsRequest $request): JsonResponse
+    public function updateSettings(UpdateSettingsRequest $request): JsonResponse
     {
 
         try {
@@ -228,7 +231,7 @@ class SettingsController
                 'success' => true,
                 'message' => 'Settings saved to database successfully',
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to update settings: '.$e->getMessage(),
@@ -270,7 +273,7 @@ class SettingsController
     /**
      * Test notification for a specific receiver
      */
-    public function testNotification(\Ade\BugBell\Http\Requests\Settings\TestNotificationRequest $request): JsonResponse
+    public function testNotification(TestNotificationRequest $request): JsonResponse
     {
         $receiver = $request->input('receiver');
 
@@ -279,9 +282,9 @@ class SettingsController
             $this->refreshConfigFromDatabase();
 
             // Create a test exception
-            $testException = new \Exception('This is a test error notification from BugBell');
+            $testException = new Exception('This is a test error notification from BugBell');
 
-            $notificationService = new \Ade\BugBell\Services\NotificationService;
+            $notificationService = new NotificationService;
 
             // Temporarily enable the receiver for testing
             Config::set("bugbell.{$receiver}.enabled", true);
@@ -308,7 +311,7 @@ class SettingsController
                 'success' => true,
                 'message' => "Test notification sent to {$receiver}",
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to send test notification: '.$e->getMessage(),

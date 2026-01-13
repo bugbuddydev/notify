@@ -2,9 +2,11 @@
 
 namespace Ade\BugBell\Controllers;
 
+use Ade\BugBell\Http\Requests\Auth\LoginRequest;
 use Ade\BugBell\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AuthApiController
 {
@@ -24,7 +26,7 @@ class AuthApiController
     /**
      * Login endpoint
      */
-    public function login(\Ade\BugBell\Http\Requests\Auth\LoginRequest $request): JsonResponse
+    public function login(LoginRequest $request): JsonResponse
     {
 
         $username = $request->input('username');
@@ -36,8 +38,8 @@ class AuthApiController
         $maxAttempts = $this->config['auth']['max_attempts'] ?? 5;
         $decayMinutes = $this->config['auth']['decay_minutes'] ?? 1;
 
-        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
-            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+        if (RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
 
             return response()->json([
                 'success' => false,
@@ -48,7 +50,7 @@ class AuthApiController
         $token = $this->authService->authenticate($username, $password);
 
         if (! $token) {
-            \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, $decayMinutes * 60);
+            RateLimiter::hit($throttleKey, $decayMinutes * 60);
 
             return response()->json([
                 'success' => false,
@@ -56,7 +58,7 @@ class AuthApiController
             ], 401);
         }
 
-        \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+        RateLimiter::clear($throttleKey);
 
         // Store token in session for web requests
         session(['bugbell_token' => $token]);

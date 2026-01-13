@@ -2,7 +2,9 @@
 
 namespace Ade\BugBell\Controllers;
 
+use Ade\BugBell\Http\Requests\ErrorLog\LogErrorRequest;
 use Ade\BugBell\Services\ErrorLogService;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,7 +25,7 @@ class ErrorLogController
     /**
      * Log an error via API
      */
-    public function logError(\Ade\BugBell\Http\Requests\ErrorLog\LogErrorRequest $request): JsonResponse
+    public function logError(LogErrorRequest $request): JsonResponse
     {
 
         try {
@@ -31,7 +33,7 @@ class ErrorLogController
             $errorData['occurred_at'] = Carbon::now()->toISOString();
 
             // Create a custom exception to pass to the logger
-            $exception = new \Exception($errorData['message'], $errorData['code'] ?? 0);
+            $exception = new Exception($errorData['message'], $errorData['code'] ?? 0);
 
             // Generate a unique ID for this error
             $errorId = uniqid('error_', true);
@@ -44,7 +46,7 @@ class ErrorLogController
                 'error_id' => $errorId,
                 'message' => 'Error logged successfully',
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to log error: '.$e->getMessage(),
@@ -75,7 +77,7 @@ class ErrorLogController
                     'file' => $file,
                 ],
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to retrieve recent errors',
@@ -102,7 +104,7 @@ class ErrorLogController
                 'current_page' => $result['current_page'],
                 'last_page' => $result['last_page'],
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to load error logs',
@@ -129,7 +131,7 @@ class ErrorLogController
                 'success' => true,
                 'data' => $error,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to load error details',
@@ -179,7 +181,7 @@ class ErrorLogController
                 'current_page' => $result['current_page'],
                 'last_page' => $result['last_page'],
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Search failed',
@@ -216,7 +218,7 @@ class ErrorLogController
                 'success' => true,
                 'data' => $stats,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to load statistics',
@@ -239,7 +241,7 @@ class ErrorLogController
                 'success' => true,
                 'data' => $topErrors,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to load top errors',
@@ -288,7 +290,7 @@ class ErrorLogController
                 'success' => true,
                 'data' => $timelineData,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to load hourly statistics',
@@ -323,7 +325,7 @@ class ErrorLogController
                     'error_rate' => $performanceMetrics['error_rate'],
                 ],
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to load analytics data',
@@ -346,7 +348,7 @@ class ErrorLogController
                 'deleted_count' => $deletedCount,
                 'message' => "Cleared {$deletedCount} old error logs",
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to clear logs',
@@ -366,7 +368,7 @@ class ErrorLogController
                 'success' => true,
                 'message' => 'All error logs have been cleared.',
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to clear error logs.',
@@ -390,7 +392,7 @@ class ErrorLogController
                     'csv' => $csv,
                 ],
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to export data',
@@ -429,7 +431,7 @@ class ErrorLogController
                 'Content-Type' => 'text/csv',
                 'Content-Disposition' => 'attachment; filename="error-logs-'.date('Y-m-d').'.csv"',
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to export data: '.$e->getMessage(),
@@ -453,7 +455,7 @@ class ErrorLogController
                     'total_errors' => $totalErrors,
                 ],
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return Response::json([
                 'success' => false,
                 'message' => 'Failed to load system info',
