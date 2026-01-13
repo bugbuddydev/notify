@@ -6,6 +6,7 @@ use Ade\BugBell\Console\SetupSlackNotifierCommand;
 use Ade\BugBell\Controllers\AuthApiController;
 use Ade\BugBell\Controllers\ErrorLogController;
 use Ade\BugBell\Controllers\SettingsController;
+use Ade\BugBell\Controllers\SystemLogController;
 use Ade\BugBell\Controllers\UIController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -152,6 +153,11 @@ class SlackNotificationServiceProvider extends ServiceProvider
                 Route::get('/settings', [SettingsController::class, 'getSettings'])->name('bugbell.api.settings.get');
                 Route::post('/settings', [SettingsController::class, 'updateSettings'])->name('bugbell.api.settings.update');
                 Route::post('/settings/test-notification', [SettingsController::class, 'testNotification'])->name('bugbell.api.settings.test');
+
+                // System Logs
+                Route::get('/system-logs/files', [SystemLogController::class, 'getLogFiles'])->name('bugbell.api.logs.files');
+                Route::get('/system-logs/{filename}', [SystemLogController::class, 'getLogContent'])->name('bugbell.api.logs.content');
+                Route::get('/system-logs/{filename}/download', [SystemLogController::class, 'downloadLog'])->name('bugbell.api.logs.download');
             });
         });
     }
@@ -173,6 +179,7 @@ class SlackNotificationServiceProvider extends ServiceProvider
             // Route::get('/analytics', [UIController::class, 'showAnalyticsPage'])->name('bugbell.analytics');
             Route::get('/settings', [UIController::class, 'showSettingsPage'])->name('bugbell.settings');
             Route::get('/profile', [UIController::class, 'showProfilePage'])->name('bugbell.profile');
+            Route::get('/system-logs', [UIController::class, 'showSystemLogsPage'])->name('bugbell.system-logs');
 
             // Logout route (requires session cleanup)
             Route::post('/logout', [UIController::class, 'logout'])->name('bugbell.logout');

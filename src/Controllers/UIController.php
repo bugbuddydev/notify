@@ -88,6 +88,14 @@ class UIController
     }
 
     /**
+     * Show system logs page
+     */
+    public function showSystemLogsPage()
+    {
+        return View::make('slack-notifier::system-logs');
+    }
+
+    /**
      * Handle logout
      */
     public function logout()

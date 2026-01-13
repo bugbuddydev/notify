@@ -86,6 +86,10 @@
                                    class="px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('bugbell.errors') ? 'bg-stone-200 dark:bg-slate-700 text-stone-900 dark:text-slate-100' : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-slate-100 hover:bg-stone-200 dark:hover:bg-slate-700' }} transition-colors">
                                     All Errors
                                 </a>
+                                <a href="{{ route('bugbell.system-logs') }}"
+                                   class="px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('bugbell.system-logs') ? 'bg-stone-200 dark:bg-slate-700 text-stone-900 dark:text-slate-100' : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-slate-100 hover:bg-stone-200 dark:hover:bg-slate-700' }} transition-colors">
+                                    System Logs
+                                </a>
                                 {{-- <a href="{{ route('bugbell.analytics') }}"
                                    class="px-3 py-2 rounded-md text-sm font-medium {{ request()->routeIs('bugbell.analytics') ? 'bg-stone-200 dark:bg-slate-700 text-stone-900 dark:text-slate-100' : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-slate-100 hover:bg-stone-200 dark:hover:bg-slate-700' }} transition-colors">
                                     Analytics
@@ -155,6 +159,10 @@
                         <a href="{{ route('bugbell.errors') }}"
                            class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('bugbell.errors') ? 'bg-stone-200 dark:bg-slate-700 text-stone-900 dark:text-slate-100' : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-slate-100 hover:bg-stone-200 dark:hover:bg-slate-700' }} transition-colors">
                             All Errors
+                        </a>
+                        <a href="{{ route('bugbell.system-logs') }}"
+                           class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('bugbell.system-logs') ? 'bg-stone-200 dark:bg-slate-700 text-stone-900 dark:text-slate-100' : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-slate-100 hover:bg-stone-200 dark:hover:bg-slate-700' }} transition-colors">
+                            System Logs
                         </a>
                         {{-- <a href="{{ route('bugbell.analytics') }}"
                            class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('bugbell.analytics') ? 'bg-stone-200 dark:bg-slate-700 text-stone-900 dark:text-slate-100' : 'text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-slate-100 hover:bg-stone-200 dark:hover:bg-slate-700' }} transition-colors">
