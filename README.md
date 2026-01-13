@@ -21,7 +21,10 @@ composer require ade/bugbell
 # 2. Run the setup command (creates database, tables, and seeds defaults)
 php artisan slack-notifier:setup
 
-# 3. (Optional) Publish config for customization
+# 3. Publish Assets (Required for UI)
+php artisan vendor:publish --tag=slack-notifier-assets --force
+
+# 4. (Optional) Publish config for customization
 php artisan vendor:publish --tag=slack-notifier-config
 ```
 

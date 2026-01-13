@@ -77,13 +77,21 @@ public function report(Throwable $exception)
 }
 ```
 
-### Step 4: (Optional) Publish Config
+### Step 4: Publish Assets (Required)
+
+To ensure the dashboard works correctly with offline assets, you must publish them:
+
+```bash
+php artisan vendor:publish --tag=slack-notifier-assets --force
+```
+
+### Step 5: (Optional) Publish Config
 
 ```bash
 php artisan vendor:publish --tag=slack-notifier-config
 ```
 
-### Step 5: (Optional) Publish Views
+### Step 6: (Optional) Publish Views
 
 ```bash
 php artisan vendor:publish --tag=slack-notifier-views
