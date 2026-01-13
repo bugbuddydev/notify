@@ -6,13 +6,10 @@
     <title>BUG BELL - Slack Notifier</title>
 
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Local Assets -->
+    <script src="{{ asset('vendor/bugbell/js/tailwindcss.js') }}"></script>
+    <script src="{{ asset('vendor/bugbell/js/chart.min.js') }}"></script>
+    <script defer src="{{ asset('vendor/bugbell/js/alpine.min.js') }}"></script>
 
 
 
