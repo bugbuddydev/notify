@@ -35,7 +35,7 @@
                 </a>
             </div>
         </div>
-        <div class="flex-1 overflow-auto bg-slate-900 text-slate-300 p-4 font-mono text-xs leading-relaxed" id="logContentArea">
+        <div class="flex-1 overflow-auto bg-stone-100 dark:bg-[#0f172a] p-4" id="logContentArea">
             <div class="flex h-full items-center justify-center text-slate-500">
                 <div class="text-center">
                     <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -66,7 +66,6 @@ async function loadLogFiles() {
         
         if(result.success) {
             listEl.innerHTML = '';
-            // Sort by modified desc just in case
             result.data.forEach(file => {
                 const item = document.createElement('div');
                 item.className = 'p-3 hover:bg-stone-100 dark:hover:bg-slate-700 cursor-pointer border-b border-stone-100 dark:border-slate-700 transition flex justify-between items-center group';
@@ -114,34 +113,106 @@ async function loadLogContent(filename, size) {
         const result = await response.json();
         
         if (result.success) {
-            // Escape HTML and highlight log levels
-            let safeContent = result.data.content
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
+            const raw = result.data.content;
             
-            // Simple syntax highlighting for logs
-            safeContent = safeContent.replace(/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] ([a-zA-Z0-9_\.]+)\.([A-Z]+):/g, 
-                '<span class="text-stone-500">[$1]</span> $2.<span class="$3 font-bold">$3</span>:');
+            // Regex to split by date at start of line: [2024-01-01 12:00:00]
+            // We use capturing group to keep the date in the parts array
+            const parts = raw.split(/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/g);
             
-            // Add colors for levels
-            safeContent = safeContent.replace(/class="ERROR/g, 'class="text-red-500');
-            safeContent = safeContent.replace(/class="WARNING/g, 'class="text-amber-500');
-            safeContent = safeContent.replace(/class="INFO/g, 'class="text-blue-400');
-            safeContent = safeContent.replace(/class="DEBUG/g, 'class="text-stone-400');
-            safeContent = safeContent.replace(/class="CRITICAL/g, 'class="text-red-600 font-extrabold');
-            safeContent = safeContent.replace(/class="EMERGENCY/g, 'class="text-purple-500 font-extrabold');
+            let html = '<div class="space-y-3 pb-8 max-w-full">';
+            let entryCount = 0;
 
-            contentArea.innerHTML = `<pre class="text-[11px] leading-relaxed whitespace-pre-wrap font-mono font-normal">${safeContent}</pre>`;
+            // If file start is cut off (tail), show first part raw
+            if(parts[0] && parts[0].trim() !== "") {
+                 html += `<div class="p-4 bg-stone-200 dark:bg-slate-900 rounded text-stone-500 text-xs text-center">...beginning of file or truncated...</div>`;
+            }
+
+            // Iterate: date at index i, content at i+1
+            for (let i = 1; i < parts.length; i += 2) {
+                const date = parts[i];
+                const content = parts[i+1];
+                entryCount++;
+                
+                // Parse "env.LEVEL:" pattern
+                const levelMatch = content.match(/^\s*([a-zA-Z0-9_\.]+)\.([A-Z]+):/);
+                let env = 'local', level = 'INFO', message = content;
+                
+                if (levelMatch) {
+                    env = levelMatch[1];
+                    level = levelMatch[2];
+                    message = content.substring(levelMatch[0].length);
+                }
+                
+                let levelColor = 'bg-blue-500';
+                if(level === 'ERROR') levelColor = 'bg-red-500';
+                else if(level === 'CRITICAL' || level === 'EMERGENCY') levelColor = 'bg-red-600';
+                else if(level === 'WARNING') levelColor = 'bg-amber-500';
+                else if(level === 'DEBUG') levelColor = 'bg-stone-500';
+
+                // Extract Stack Trace
+                let mainMessage = message;
+                let stackTrace = '';
+                
+                const stackIndex = message.search(/\[stacktrace\]|Stack trace:/i);
+                if(stackIndex !== -1) {
+                     mainMessage = message.substring(0, stackIndex);
+                     stackTrace = message.substring(stackIndex);
+                }
+
+                html += `
+                    <div class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                        <div class="px-4 py-2 bg-stone-50 dark:bg-slate-800/50 border-b border-stone-100 dark:border-slate-800 flex justify-between items-center">
+                            <div class="flex items-center space-x-3">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white ${levelColor}">${level}</span>
+                                <span class="text-xs text-stone-500 dark:text-slate-400 font-mono">${date}</span>
+                            </div>
+                            <span class="text-[10px] text-stone-400 dark:text-slate-500 font-mono bg-stone-100 dark:bg-slate-800 px-2 rounded">${env}</span>
+                        </div>
+                        
+                        <div class="p-4">
+                            <div class="text-xs text-stone-800 dark:text-slate-300 font-mono whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(mainMessage.trim())}</div>
+                            
+                            ${stackTrace ? `
+                            <details class="mt-3 group">
+                                <summary class="text-[10px] text-indigo-600 dark:text-indigo-400 cursor-pointer hover:underline focus:outline-none flex items-center select-none w-fit">
+                                    <svg class="w-3 h-3 mr-1 transition-transform group-open:rotate-90 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                                    View Stack Trace
+                                </summary>
+                                <div class="mt-2 bg-stone-100 dark:bg-[#0b1120] rounded p-3 overflow-x-auto border border-stone-200 dark:border-slate-800">
+                                    <pre class="text-[10px] text-stone-600 dark:text-slate-400 font-mono leading-relaxed whitespace-pre">${escapeHtml(stackTrace.trim())}</pre>
+                                </div>
+                            </details>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }
             
-            // Scroll to bottom
-            contentArea.scrollTop = contentArea.scrollHeight;
+            html += '</div>';
+
+            if(entryCount === 0) {
+                 // Fallback if regex failed (e.g. format different)
+                 contentArea.innerHTML = `<pre class="p-4 text-xs font-mono text-slate-300 whitespace-pre-wrap">${escapeHtml(raw)}</pre>`;
+            } else {
+                 contentArea.innerHTML = html;
+                 contentArea.scrollTop = contentArea.scrollHeight;
+            }
         } else {
              contentArea.innerHTML = `<div class="p-4 text-red-500">Error: ${result.message}</div>`;
         }
     } catch (e) {
         contentArea.innerHTML = '<div class="p-4 text-red-500">Failed to load content</div>';
     }
+}
+
+function escapeHtml(text) {
+    if(!text) return '';
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
 }
 
 async function downloadLogFile(filename) {
