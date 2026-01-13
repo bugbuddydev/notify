@@ -24,12 +24,8 @@ class AuthApiController
     /**
      * Login endpoint
      */
-    public function login(Request $request): JsonResponse
+    public function login(\Ade\BugBell\Http\Requests\Auth\LoginRequest $request): JsonResponse
     {
-        $request->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
-        ]);
 
         $username = $request->input('username');
         $password = $request->input('password');

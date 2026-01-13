@@ -23,21 +23,8 @@ class ErrorLogController
     /**
      * Log an error via API
      */
-    public function logError(Request $request): JsonResponse
+    public function logError(\Ade\BugBell\Http\Requests\ErrorLog\LogErrorRequest $request): JsonResponse
     {
-        $request->validate([
-            'message' => 'required|string',
-            'code' => 'nullable|integer',
-            'file' => 'nullable|string',
-            'line' => 'nullable|integer',
-            'trace' => 'nullable|string',
-            'request_method' => 'nullable|string',
-            'request_uri' => 'nullable|string',
-            'request_data' => 'nullable|string',
-            'user_agent' => 'nullable|string',
-            'ip_address' => 'nullable|string',
-            'user_id' => 'nullable|string',
-        ]);
 
         try {
             $errorData = $request->all();

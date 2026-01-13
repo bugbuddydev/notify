@@ -152,42 +152,8 @@ class SettingsController
     /**
      * Update settings - stores in SQLite database
      */
-    public function updateSettings(Request $request): JsonResponse
+    public function updateSettings(\Ade\BugBell\Http\Requests\Settings\UpdateSettingsRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'notifications.enabled' => 'boolean',
-            'notifications.receivers' => 'array',
-            'notifications.receivers.*' => 'in:mail,slack,discord,teams,telegram,none',
-            'notifications.cooldown_minutes' => 'integer|min:0|max:1440',
-            'slack.enabled' => 'boolean',
-            'slack.webhook_url' => 'nullable|url',
-            'slack.channel' => 'nullable|string',
-            'slack.username' => 'nullable|string',
-            'slack.icon_emoji' => 'nullable|string',
-            'mail.enabled' => 'boolean',
-            'mail.to' => 'nullable|email',
-            'mail.from' => 'nullable|email',
-            'mail.subject_prefix' => 'nullable|string',
-            'discord.enabled' => 'boolean',
-            'discord.webhook_url' => 'nullable|url',
-            'discord.username' => 'nullable|string',
-            'discord.avatar_url' => 'nullable|url',
-            'teams.enabled' => 'boolean',
-            'teams.webhook_url' => 'nullable|url',
-            'telegram.enabled' => 'boolean',
-            'telegram.bot_token' => 'nullable|string',
-            'telegram.chat_id' => 'nullable|string',
-            'telegram.parse_mode' => 'nullable|in:HTML,Markdown',
-            'telegram.disable_notification' => 'boolean',
-        ]);
-
-        if ($validator->fails()) {
-            return Response::json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
 
         try {
             // Define settings mapping with their types
@@ -304,19 +270,8 @@ class SettingsController
     /**
      * Test notification for a specific receiver
      */
-    public function testNotification(Request $request): JsonResponse
+    public function testNotification(\Ade\BugBell\Http\Requests\Settings\TestNotificationRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'receiver' => 'required|in:slack,mail,discord,teams,telegram',
-        ]);
-
-        if ($validator->fails()) {
-            return Response::json([
-                'success' => false,
-                'message' => 'Invalid receiver',
-            ], 422);
-        }
-
         $receiver = $request->input('receiver');
 
         try {
