@@ -197,7 +197,7 @@ async function loadLogContent(filename, size) {
                 }
 
                 html += `
-                    <div class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                    <div class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-lg shadow-sm hover:shadow-md transition-shadow min-w-0">
                         <div class="px-4 py-2 bg-stone-50 dark:bg-slate-800/50 border-b border-stone-100 dark:border-slate-800 flex justify-between items-center">
                             <div class="flex items-center space-x-3">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white ${levelColor}">${level}</span>
@@ -206,7 +206,7 @@ async function loadLogContent(filename, size) {
                             <span class="text-[10px] text-stone-400 dark:text-slate-500 font-mono bg-stone-100 dark:bg-slate-800 px-2 rounded">${env}</span>
                         </div>
                         
-                        <div class="p-4">
+                        <div class="p-4 min-w-0">
                             <div class="text-xs text-stone-800 dark:text-slate-300 font-mono whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(mainMessage.trim())}</div>
                             
                             ${stackTrace ? `
@@ -215,8 +215,10 @@ async function loadLogContent(filename, size) {
                                     <svg class="w-3 h-3 mr-1 transition-transform group-open:rotate-90 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                                     View Stack Trace
                                 </summary>
-                                <div class="mt-2 bg-stone-100 dark:bg-[#0b1120] rounded p-3 overflow-x-auto border border-stone-200 dark:border-slate-800">
-                                    <pre class="text-[10px] text-stone-600 dark:text-slate-400 font-mono leading-relaxed whitespace-pre">${escapeHtml(stackTrace.trim())}</pre>
+                                <div class="mt-2 bg-stone-100 dark:bg-[#0b1120] rounded p-3 border border-stone-200 dark:border-slate-800 w-full overflow-hidden">
+                                     <div class="overflow-x-auto max-w-full">
+                                        <pre class="text-[10px] text-stone-600 dark:text-slate-400 font-mono leading-relaxed whitespace-pre">${escapeHtml(stackTrace.trim())}</pre>
+                                     </div>
                                 </div>
                             </details>
                             ` : ''}
