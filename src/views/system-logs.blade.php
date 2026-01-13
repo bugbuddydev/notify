@@ -1,12 +1,20 @@
 @extends('slack-notifier::layouts.app')
 
 @section('content')
-<div class="h-[calc(100vh-8rem)] flex flex-col md:flex-row gap-6">
+<div class="h-[calc(100vh-8rem)] flex flex-col md:flex-row gap-6" id="layoutContainer">
     <!-- Sidebar: File List -->
-    <div class="w-full md:w-1/4 bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-stone-200 dark:border-slate-700 flex flex-col overflow-hidden">
-        <div class="p-4 border-b border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800/50">
-            <h2 class="text-lg font-semibold text-stone-900 dark:text-slate-100">Log Files</h2>
-            <p class="text-xs text-stone-500 dark:text-slate-400 mt-1">Found in storage/logs</p>
+    <div id="fileSidebar" class="w-full md:w-1/4 bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-stone-200 dark:border-slate-700 flex flex-col overflow-hidden transition-all duration-300">
+        <div class="p-4 border-b border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800/50 flex justify-between items-start">
+            <div>
+                <h2 class="text-lg font-semibold text-stone-900 dark:text-slate-100">Log Files</h2>
+                <p class="text-xs text-stone-500 dark:text-slate-400 mt-1">Found in storage/logs</p>
+            </div>
+            <!-- Collapse Button -->
+            <button onclick="toggleSidebar()" class="text-stone-400 hover:text-stone-600 dark:hover:text-slate-200 p-1 rounded-md hover:bg-stone-200 dark:hover:bg-slate-700 transition-colors" title="Collapse Sidebar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
+                </svg>
+            </button>
         </div>
         <div class="flex-1 overflow-y-auto p-2 space-y-1" id="logFileList">
              <!-- Loader -->
@@ -20,11 +28,20 @@
     </div>
 
     <!-- Main: Content -->
-    <div class="w-full md:w-3/4 bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-stone-200 dark:border-slate-700 flex flex-col overflow-hidden">
+    <div id="mainContent" class="w-full md:w-3/4 bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-stone-200 dark:border-slate-700 flex flex-col overflow-hidden transition-all duration-300">
         <div class="p-4 border-b border-stone-200 dark:border-slate-700 flex justify-between items-center bg-stone-50 dark:bg-slate-800/50">
-            <div>
-                 <h2 class="text-lg font-semibold text-stone-900 dark:text-slate-100" id="currentFilename">Select a file</h2>
-                 <p class="text-xs text-stone-500 dark:text-slate-400" id="currentFileSize"></p>
+            <div class="flex items-center space-x-3">
+                 <!-- Expand Button (Hidden by default) -->
+                 <button id="expandSidebarBtn" onclick="toggleSidebar()" class="hidden text-stone-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 p-1.5 rounded-md hover:bg-stone-200 dark:hover:bg-slate-700 transition-colors mr-2" title="Show File List">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                 </button>
+
+                 <div>
+                     <h2 class="text-lg font-semibold text-stone-900 dark:text-slate-100" id="currentFilename">Select a file</h2>
+                     <p class="text-xs text-stone-500 dark:text-slate-400" id="currentFileSize"></p>
+                 </div>
             </div>
             <div id="fileActions" class="hidden">
                 <a id="downloadLink" href="#" class="inline-flex items-center px-3 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded hover:bg-indigo-700 transition">
@@ -55,6 +72,28 @@ let auth_token = localStorage.getItem('error_monitor_token');
 document.addEventListener('DOMContentLoaded', () => {
     loadLogFiles();
 });
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('fileSidebar');
+    const mainContent = document.getElementById('mainContent');
+    const expandBtn = document.getElementById('expandSidebarBtn');
+    
+    // Check if hidden by checking display or class
+    // We toggle a 'hidden' class on desktop mainly
+    if (sidebar.classList.contains('hidden')) {
+        // Show
+        sidebar.classList.remove('hidden');
+        mainContent.classList.remove('md:w-full');
+        mainContent.classList.add('md:w-3/4');
+        expandBtn.classList.add('hidden');
+    } else {
+        // Hide
+        sidebar.classList.add('hidden');
+        mainContent.classList.remove('md:w-3/4');
+        mainContent.classList.add('md:w-full');
+        expandBtn.classList.remove('hidden');
+    }
+}
 
 async function loadLogFiles() {
     const listEl = document.getElementById('logFileList');
@@ -90,6 +129,11 @@ async function loadLogContent(filename, size) {
     document.getElementById('currentFileSize').textContent = size;
     document.getElementById('fileActions').classList.remove('hidden');
     
+    // Auto-collapse sidebar on mobile when file selected
+    if(window.innerWidth < 768) {
+        toggleSidebar();
+    }
+    
     const downloadBtn = document.getElementById('downloadLink');
     downloadBtn.onclick = (e) => {
         e.preventDefault();
@@ -114,26 +158,20 @@ async function loadLogContent(filename, size) {
         
         if (result.success) {
             const raw = result.data.content;
-            
-            // Regex to split by date at start of line: [2024-01-01 12:00:00]
-            // We use capturing group to keep the date in the parts array
             const parts = raw.split(/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/g);
             
             let html = '<div class="space-y-3 pb-8 max-w-full">';
             let entryCount = 0;
 
-            // If file start is cut off (tail), show first part raw
             if(parts[0] && parts[0].trim() !== "") {
                  html += `<div class="p-4 bg-stone-200 dark:bg-slate-900 rounded text-stone-500 text-xs text-center">...beginning of file or truncated...</div>`;
             }
 
-            // Iterate: date at index i, content at i+1
             for (let i = 1; i < parts.length; i += 2) {
                 const date = parts[i];
                 const content = parts[i+1];
                 entryCount++;
                 
-                // Parse "env.LEVEL:" pattern
                 const levelMatch = content.match(/^\s*([a-zA-Z0-9_\.]+)\.([A-Z]+):/);
                 let env = 'local', level = 'INFO', message = content;
                 
@@ -149,7 +187,6 @@ async function loadLogContent(filename, size) {
                 else if(level === 'WARNING') levelColor = 'bg-amber-500';
                 else if(level === 'DEBUG') levelColor = 'bg-stone-500';
 
-                // Extract Stack Trace
                 let mainMessage = message;
                 let stackTrace = '';
                 
@@ -191,7 +228,6 @@ async function loadLogContent(filename, size) {
             html += '</div>';
 
             if(entryCount === 0) {
-                 // Fallback if regex failed (e.g. format different)
                  contentArea.innerHTML = `<pre class="p-4 text-xs font-mono text-slate-300 whitespace-pre-wrap">${escapeHtml(raw)}</pre>`;
             } else {
                  contentArea.innerHTML = html;
