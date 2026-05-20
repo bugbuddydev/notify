@@ -4,7 +4,7 @@ use Ade\BugBell\Services\AuthService;
 
 beforeEach(function () {
     $this->config = config('bugbell') ?? [];
-    $this->authService = new AuthService;
+    $this->authService = app(AuthService::class);
 });
 
 describe('Auth Configuration', function () {
@@ -74,8 +74,8 @@ describe('AuthService', function () {
     });
 
     test('authentication with correct credentials succeeds', function () {
-        $username = $this->config['auth']['username'] ?? 'admin';
-        $password = $this->config['auth']['password'] ?? 'admin';
+        $username = $this->config['auth']['username'];
+        $password = $this->config['auth']['password'];
 
         $token = $this->authService->authenticate($username, $password);
 

@@ -18,6 +18,20 @@ return [
         'enabled' => env('BUGBELL_NOTIFICATIONS_ENABLED', true),
         'receivers' => env('BUGBELL_RECEIVERS', 'slack'), // Comma-separated: slack,discord,telegram,mail,teams
         'cooldown_minutes' => env('BUGBELL_COOLDOWN_MINUTES', 30),
+        'queue' => env('BUGBELL_QUEUE_NOTIFICATIONS', true),
+        'queue_connection' => env('BUGBELL_QUEUE_CONNECTION'),
+        'queue_name' => env('BUGBELL_QUEUE_NAME'),
+    ],
+
+    // Exceptions that should not be logged or notified
+    'exceptions' => [
+        'ignore' => [
+            'Illuminate\Auth\AuthenticationException',
+            'Illuminate\Validation\ValidationException',
+            'Symfony\Component\HttpKernel\Exception\NotFoundHttpException',
+            'Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException',
+        ],
+        'ignore_http_codes' => [401, 403, 404, 405, 422, 429],
     ],
 
     // Slack Configuration
@@ -74,11 +88,12 @@ return [
         'auth_enabled' => env('BUGBELL_AUTH_ENABLED', true),
     ],
 
-    // Authentication Configuration
+    // Authentication (env only — never stored in the settings database)
     'auth' => [
         'username' => env('BUGBELL_AUTH_USERNAME', 'admin'),
         'password' => env('BUGBELL_AUTH_PASSWORD', 'admin'),
         'jwt_secret' => env('BUGBELL_JWT_SECRET'),
+        'require_jwt_secret_in_production' => env('BUGBELL_REQUIRE_JWT_SECRET', true),
         'session_timeout' => env('BUGBELL_SESSION_TIMEOUT', 120), // minutes
         'max_attempts' => env('BUGBELL_MAX_LOGIN_ATTEMPTS', 5),
         'decay_minutes' => env('BUGBELL_LOGIN_DECAY_MINUTES', 1),

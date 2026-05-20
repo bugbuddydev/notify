@@ -60,6 +60,7 @@ class SlackNotificationServiceProvider extends ServiceProvider
 
         // Register middleware
         $this->app['router']->aliasMiddleware('slack-notifier.auth', \Ade\BugBell\Middleware\AuthMiddleware::class);
+        $this->app['router']->aliasMiddleware('slack-notifier.ui', \Ade\BugBell\Middleware\AuthMiddleware::class);
         $this->app['router']->aliasMiddleware('slack-notifier.jwt', \Ade\BugBell\Middleware\JwtAuthMiddleware::class);
 
         // Publish configuration
@@ -167,22 +168,19 @@ class SlackNotificationServiceProvider extends ServiceProvider
         $config = config('bugbell');
         $prefix = $config['ui']['route_prefix'] ?? 'bugbell';
 
-        // UI Routes
-        Route::group(['prefix' => $prefix], function () {
-            // Login routes (no auth required)
+        // UI Routes (web session + server-side JWT auth on protected pages)
+        Route::group(['prefix' => $prefix, 'middleware' => ['web']], function () {
             Route::get('/login', [UIController::class, 'showLogin'])->name('bugbell.login');
 
-            // Dashboard routes (no middleware - JavaScript handles auth)
-            Route::get('/', [UIController::class, 'showDashboard'])->name('bugbell.dashboard');
-            Route::get('/dashboard', [UIController::class, 'showDashboard'])->name('bugbell.dashboard');
-            Route::get('/errors', [UIController::class, 'showErrorsPage'])->name('bugbell.errors');
-            // Route::get('/analytics', [UIController::class, 'showAnalyticsPage'])->name('bugbell.analytics');
-            Route::get('/settings', [UIController::class, 'showSettingsPage'])->name('bugbell.settings');
-            Route::get('/profile', [UIController::class, 'showProfilePage'])->name('bugbell.profile');
-            Route::get('/system-logs', [UIController::class, 'showSystemLogsPage'])->name('bugbell.system-logs');
-
-            // Logout route (requires session cleanup)
-            Route::post('/logout', [UIController::class, 'logout'])->name('bugbell.logout');
+            Route::middleware('slack-notifier.ui')->group(function () {
+                Route::get('/', [UIController::class, 'showDashboard'])->name('bugbell.dashboard');
+                Route::get('/dashboard', [UIController::class, 'showDashboard']);
+                Route::get('/errors', [UIController::class, 'showErrorsPage'])->name('bugbell.errors');
+                Route::get('/settings', [UIController::class, 'showSettingsPage'])->name('bugbell.settings');
+                Route::get('/profile', [UIController::class, 'showProfilePage'])->name('bugbell.profile');
+                Route::get('/system-logs', [UIController::class, 'showSystemLogsPage'])->name('bugbell.system-logs');
+                Route::post('/logout', [UIController::class, 'logout'])->name('bugbell.logout');
+            });
         });
     }
 
@@ -230,6 +228,11 @@ class SlackNotificationServiceProvider extends ServiceProvider
                 ->get();
 
             foreach ($settings as $setting) {
+                // Auth credentials must come from .env only
+                if (str_starts_with($setting->key, 'auth.')) {
+                    continue;
+                }
+
                 // Determine value based on type
                 $value = $setting->value;
                 if ($setting->type === 'boolean') {

@@ -4,14 +4,6 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
-    $databasePath = storage_path('logs/slack_error_logs.sqlite');
-
-    Config::set('database.connections.ade_bugbell_sqlite', [
-        'driver' => 'sqlite',
-        'database' => $databasePath,
-        'foreign_key_constraints' => true,
-    ]);
-
     $this->connection = 'ade_bugbell_sqlite';
     $this->table = 'slack_notifier_settings';
 });
@@ -80,13 +72,13 @@ describe('Settings Storage', function () {
         expect($setting)->not->toBeNull();
     });
 
-    test('auth settings exist', function () {
-        $setting = DB::connection($this->connection)
+    test('auth credentials are not stored in the database', function () {
+        $count = DB::connection($this->connection)
             ->table($this->table)
-            ->where('key', 'auth.username')
-            ->first();
+            ->where('key', 'like', 'auth.%')
+            ->count();
 
-        expect($setting)->not->toBeNull();
+        expect($count)->toBe(0);
     });
 
     test('UI settings exist', function () {

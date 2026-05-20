@@ -27,6 +27,9 @@ class SetupSlackNotifierCommand extends Command
         // 4. Seed Default Settings
         $this->seedSettings();
 
+        // 5. Remove legacy auth rows from DB (credentials are env-only)
+        $this->purgeAuthSettingsFromDatabase();
+
         $this->info('✅ BugBell setup completed successfully!');
         $this->info('');
         $this->info('📝 Next steps:');
@@ -143,13 +146,6 @@ class SetupSlackNotifierCommand extends Command
                 ['group' => 'api', 'key' => 'api.enabled', 'value' => '1', 'type' => 'boolean'],
                 ['group' => 'api', 'key' => 'api.prefix', 'value' => 'api/error-logs', 'type' => 'string'],
                 ['group' => 'api', 'key' => 'api.rate_limit', 'value' => '100', 'type' => 'integer'],
-
-                // Auth
-                ['group' => 'auth', 'key' => 'auth.username', 'value' => 'admin', 'type' => 'string'],
-                ['group' => 'auth', 'key' => 'auth.password', 'value' => 'admin', 'type' => 'string'],
-                ['group' => 'auth', 'key' => 'auth.session_timeout', 'value' => '120', 'type' => 'integer'],
-                ['group' => 'auth', 'key' => 'auth.max_attempts', 'value' => '5', 'type' => 'integer'],
-                ['group' => 'auth', 'key' => 'auth.decay_minutes', 'value' => '1', 'type' => 'integer'],
             ];
 
             $pdo = DB::connection('ade_bugbell_sqlite')->getPdo();
@@ -170,6 +166,24 @@ class SetupSlackNotifierCommand extends Command
 
         } catch (\Exception $e) {
             $this->error('Failed to seed settings: '.$e->getMessage());
+        }
+    }
+
+    protected function purgeAuthSettingsFromDatabase(): void
+    {
+        $this->info('🔐 Ensuring auth credentials are env-only...');
+
+        try {
+            $deleted = DB::connection('ade_bugbell_sqlite')
+                ->table('slack_notifier_settings')
+                ->where('key', 'like', 'auth.%')
+                ->delete();
+
+            if ($deleted > 0) {
+                $this->info("✓ Removed {$deleted} legacy auth setting(s) from database.");
+            }
+        } catch (\Exception $e) {
+            $this->warn('Could not purge auth settings: '.$e->getMessage());
         }
     }
 }

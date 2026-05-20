@@ -6,6 +6,7 @@ use Ade\BugBell\Repositories\SettingsRepository;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use RuntimeException;
 use Throwable;
 
 class NotificationService
@@ -59,16 +60,37 @@ class NotificationService
     }
 
     /**
+     * Send a test notification for a channel (validates config and surfaces delivery errors).
+     *
+     * @throws RuntimeException
+     */
+    public function sendTestNotification(string $receiver, Throwable $exception): void
+    {
+        match ($receiver) {
+            'slack' => $this->notifySlack($exception, strict: true),
+            'mail' => $this->notifyMail($exception, strict: true),
+            'discord' => $this->notifyDiscord($exception, strict: true),
+            'teams' => $this->notifyTeams($exception, strict: true),
+            'telegram' => $this->notifyTelegram($exception, strict: true),
+            default => throw new RuntimeException("Unknown notification receiver: {$receiver}"),
+        };
+    }
+
+    /**
      * Send notification to Slack
      */
-    public function notifySlack(Throwable $exception, array $context = [])
+    public function notifySlack(Throwable $exception, array $context = [], bool $strict = false): void
     {
-        if (! $this->settings->isChannelEnabled('slack')) {
+        if (! $strict && ! $this->settings->isChannelEnabled('slack')) {
             return;
         }
 
-        $webhookUrl = $this->settings->getWebhookUrl('slack');
-        if (! $webhookUrl) {
+        $webhookUrl = trim((string) $this->settings->getWebhookUrl('slack'));
+        if ($webhookUrl === '') {
+            if ($strict) {
+                throw new RuntimeException('Slack webhook URL is not configured. Save your settings before testing.');
+            }
+
             return;
         }
 
@@ -131,23 +153,31 @@ class NotificationService
         $response = Http::post($webhookUrl, $payload);
 
         if (! $response->successful()) {
-            Log::error('Slack notification failed: '.$response->body());
+            $message = 'Slack notification failed: '.$response->body();
+            if ($strict) {
+                throw new RuntimeException($message);
+            }
+            Log::error($message);
         }
     }
 
     /**
      * Send notification via Email
      */
-    public function notifyMail(Throwable $exception, array $context = [])
+    public function notifyMail(Throwable $exception, array $context = [], bool $strict = false): void
     {
-        if (! $this->settings->isChannelEnabled('mail')) {
+        if (! $strict && ! $this->settings->isChannelEnabled('mail')) {
             return;
         }
 
         $mailSettings = $this->settings->getChannelSettings('mail');
-        $to = $mailSettings['to'] ?? null;
+        $to = trim((string) ($mailSettings['to'] ?? ''));
 
-        if (! $to) {
+        if ($to === '') {
+            if ($strict) {
+                throw new RuntimeException('Mail recipient (to) is not configured. Save your settings before testing.');
+            }
+
             return;
         }
 
@@ -169,6 +199,9 @@ class NotificationService
                     ->from($mailSettings['from'] ?? config('mail.from.address'));
             });
         } catch (\Exception $e) {
+            if ($strict) {
+                throw new RuntimeException('Mail notification failed: '.$e->getMessage(), 0, $e);
+            }
             Log::error('Mail notification failed: '.$e->getMessage());
         }
     }
@@ -176,14 +209,18 @@ class NotificationService
     /**
      * Send notification to Discord
      */
-    public function notifyDiscord(Throwable $exception, array $context = [])
+    public function notifyDiscord(Throwable $exception, array $context = [], bool $strict = false): void
     {
-        if (! $this->settings->isChannelEnabled('discord')) {
+        if (! $strict && ! $this->settings->isChannelEnabled('discord')) {
             return;
         }
 
-        $webhookUrl = $this->settings->getWebhookUrl('discord');
-        if (! $webhookUrl) {
+        $webhookUrl = trim((string) $this->settings->getWebhookUrl('discord'));
+        if ($webhookUrl === '') {
+            if ($strict) {
+                throw new RuntimeException('Discord webhook URL is not configured. Save your settings before testing.');
+            }
+
             return;
         }
 
@@ -239,21 +276,29 @@ class NotificationService
         $response = Http::post($webhookUrl, $payload);
 
         if (! $response->successful()) {
-            Log::error('Discord notification failed: '.$response->body());
+            $message = 'Discord notification failed: '.$response->body();
+            if ($strict) {
+                throw new RuntimeException($message);
+            }
+            Log::error($message);
         }
     }
 
     /**
      * Send notification to Microsoft Teams
      */
-    public function notifyTeams(Throwable $exception, array $context = [])
+    public function notifyTeams(Throwable $exception, array $context = [], bool $strict = false): void
     {
-        if (! $this->settings->isChannelEnabled('teams')) {
+        if (! $strict && ! $this->settings->isChannelEnabled('teams')) {
             return;
         }
 
-        $webhookUrl = $this->settings->getWebhookUrl('teams');
-        if (! $webhookUrl) {
+        $webhookUrl = trim((string) $this->settings->getWebhookUrl('teams'));
+        if ($webhookUrl === '') {
+            if ($strict) {
+                throw new RuntimeException('Microsoft Teams webhook URL is not configured. Save your settings before testing.');
+            }
+
             return;
         }
 
@@ -299,24 +344,32 @@ class NotificationService
         $response = Http::post($webhookUrl, $payload);
 
         if (! $response->successful()) {
-            Log::error('Teams notification failed: '.$response->body());
+            $message = 'Teams notification failed: '.$response->body();
+            if ($strict) {
+                throw new RuntimeException($message);
+            }
+            Log::error($message);
         }
     }
 
     /**
      * Send notification to Telegram
      */
-    public function notifyTelegram(Throwable $exception, array $context = [])
+    public function notifyTelegram(Throwable $exception, array $context = [], bool $strict = false): void
     {
-        if (! $this->settings->isChannelEnabled('telegram')) {
+        if (! $strict && ! $this->settings->isChannelEnabled('telegram')) {
             return;
         }
 
         $telegramSettings = $this->settings->getChannelSettings('telegram');
-        $botToken = $telegramSettings['bot_token'] ?? null;
-        $chatId = $telegramSettings['chat_id'] ?? null;
+        $botToken = trim((string) ($telegramSettings['bot_token'] ?? ''));
+        $chatId = trim((string) ($telegramSettings['chat_id'] ?? ''));
 
-        if (! $botToken || ! $chatId) {
+        if ($botToken === '' || $chatId === '') {
+            if ($strict) {
+                throw new RuntimeException('Telegram bot token and chat ID are required. Save your settings before testing.');
+            }
+
             return;
         }
 
@@ -341,7 +394,11 @@ class NotificationService
         $response = Http::post($url, $payload);
 
         if (! $response->successful()) {
-            Log::error('Telegram notification failed: '.$response->body());
+            $message = 'Telegram notification failed: '.$response->body();
+            if ($strict) {
+                throw new RuntimeException($message);
+            }
+            Log::error($message);
         }
     }
 

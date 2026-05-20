@@ -52,9 +52,16 @@ class AuthApiController
         if (! $token) {
             RateLimiter::hit($throttleKey, $decayMinutes * 60);
 
+            $message = 'Invalid credentials';
+            if ($this->authService->requiresJwtSecret() && ! $this->authService->hasExplicitJwtSecret()) {
+                $message = 'Authentication is not configured. Set BUGBELL_JWT_SECRET in your .env file.';
+            } elseif (! $this->authService->isAuthConfigured()) {
+                $message = 'Authentication is not configured. Set BUGBELL_AUTH_USERNAME and BUGBELL_AUTH_PASSWORD in .env.';
+            }
+
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid credentials',
+                'message' => $message,
             ], 401);
         }
 

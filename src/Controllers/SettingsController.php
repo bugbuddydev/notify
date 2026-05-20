@@ -4,8 +4,10 @@ namespace Ade\BugBell\Controllers;
 
 use Ade\BugBell\Http\Requests\Settings\TestNotificationRequest;
 use Ade\BugBell\Http\Requests\Settings\UpdateSettingsRequest;
+use Ade\BugBell\Repositories\SettingsRepository;
 use Ade\BugBell\Services\NotificationService;
 use Exception;
+use RuntimeException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -278,39 +280,25 @@ class SettingsController
         $receiver = $request->input('receiver');
 
         try {
-            // Load settings from database and update config for this request
             $this->refreshConfigFromDatabase();
 
-            // Create a test exception
+            $settingsRepository = app(SettingsRepository::class);
+            $settingsRepository->clearCache();
+
             $testException = new Exception('This is a test error notification from BugBell');
 
-            $notificationService = new NotificationService;
-
-            // Temporarily enable the receiver for testing
-            Config::set("bugbell.{$receiver}.enabled", true);
-
-            switch ($receiver) {
-                case 'slack':
-                    $notificationService->notifySlack($testException);
-                    break;
-                case 'mail':
-                    $notificationService->notifyMail($testException);
-                    break;
-                case 'discord':
-                    $notificationService->notifyDiscord($testException);
-                    break;
-                case 'teams':
-                    $notificationService->notifyTeams($testException);
-                    break;
-                case 'telegram':
-                    $notificationService->notifyTelegram($testException);
-                    break;
-            }
+            $notificationService = new NotificationService($settingsRepository);
+            $notificationService->sendTestNotification($receiver, $testException);
 
             return Response::json([
                 'success' => true,
                 'message' => "Test notification sent to {$receiver}",
             ]);
+        } catch (RuntimeException $e) {
+            return Response::json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
         } catch (Exception $e) {
             return Response::json([
                 'success' => false,

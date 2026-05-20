@@ -175,15 +175,15 @@
         </nav>
 
         <!-- Main Content with Sidebar -->
-        <div class="flex">
+        <div class="flex min-h-0 min-w-0">
             @include('slack-notifier::components.sidebar')
 
-            <main class="flex-1 py-6 px-4 sm:px-6 lg:px-8">
+            <main class="min-h-0 min-w-0 flex-1 overflow-x-hidden py-6 px-4 sm:px-6 lg:px-8">
                 <!-- Breadcrumb -->
                 @include('slack-notifier::components.breadcrumb')
 
                 <!-- Page Content -->
-                <div class="mt-4">
+                <div class="mt-4 min-h-0 min-w-0 @if(request()->routeIs('bugbell.system-logs')) overflow-hidden @endif">
                     @yield('content')
                 </div>
             </main>

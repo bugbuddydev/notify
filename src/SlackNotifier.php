@@ -2,8 +2,11 @@
 
 namespace Ade\BugBell;
 
+use Ade\BugBell\Jobs\SendErrorNotificationJob;
 use Ade\BugBell\Repositories\SettingsRepository;
 use Ade\BugBell\Services\NotificationService;
+use Ade\BugBell\Support\ExceptionReporter;
+use Ade\BugBell\Support\SerializedThrowable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
@@ -16,61 +19,84 @@ class SlackNotifier
     /**
      * Notify about an error using configured notification channels
      */
-    public static function ErrorNotify(Throwable $exception)
+    public static function ErrorNotify(Throwable $exception): void
     {
         try {
-            // Log the error to storage
+            if (! ExceptionReporter::shouldReport($exception)) {
+                return;
+            }
+
             $errorLogService = app(\Ade\BugBell\Services\ErrorLogService::class);
             $errorLogService->logError($exception);
 
-            // Check notification cooldown
             if (! self::shouldSendNotification($exception)) {
                 return;
             }
 
-            // Send notifications via configured channels (reads from SQLite)
-            $settings = app(SettingsRepository::class);
-            $notificationService = new NotificationService($settings);
-            $notificationService->notify($exception);
-
-            // Mark notification as sent
+            self::dispatchNotification($exception);
             self::markNotificationSent($exception);
         } catch (Throwable $innerException) {
-            // Log the inner exception if needed
             Log::error('Error sending notification: '.$innerException->getMessage());
         }
     }
 
     /**
-     * Check if notification should be sent based on cooldown
+     * Dispatch notification to queue or send synchronously.
      */
-    protected static function shouldSendNotification(Throwable $exception)
+    protected static function dispatchNotification(Throwable $exception): void
+    {
+        $useQueue = (bool) config('bugbell.notifications.queue', true);
+
+        if ($useQueue && class_exists(SendErrorNotificationJob::class)) {
+            try {
+                SendErrorNotificationJob::dispatch(SerializedThrowable::fromThrowable($exception));
+
+                return;
+            } catch (Throwable $e) {
+                Log::warning('BugBell queue dispatch failed, sending synchronously: '.$e->getMessage());
+            }
+        }
+
+        self::sendNotificationSync($exception);
+    }
+
+    protected static function sendNotificationSync(Throwable $exception): void
     {
         $settings = app(SettingsRepository::class);
+        $notificationService = new NotificationService($settings);
+        $notificationService->notify($exception);
+    }
 
-        // If notifications are disabled, don't send
+    /**
+     * Check if notification should be sent based on cooldown
+     */
+    protected static function shouldSendNotification(Throwable $exception): bool
+    {
+        if (! ExceptionReporter::isPackageEnabled()) {
+            return false;
+        }
+
+        $settings = app(SettingsRepository::class);
+
         if (! $settings->isNotificationsEnabled()) {
             return false;
         }
 
-        // If cooldown is disabled (0 minutes), always send
         $cooldownMinutes = $settings->getCooldownMinutes();
         if ($cooldownMinutes <= 0) {
             return true;
         }
 
-        // Create a unique key for this error type
         $errorKey = self::getErrorKey($exception);
         $cacheKey = 'bugbell_cooldown:'.$errorKey;
 
-        // Check if we've sent a notification for this error recently
         return ! Cache::has($cacheKey);
     }
 
     /**
      * Mark notification as sent to prevent duplicates during cooldown
      */
-    protected static function markNotificationSent(Throwable $exception)
+    protected static function markNotificationSent(Throwable $exception): void
     {
         $settings = app(SettingsRepository::class);
         $cooldownMinutes = $settings->getCooldownMinutes();
@@ -79,7 +105,6 @@ class SlackNotifier
             $errorKey = self::getErrorKey($exception);
             $cacheKey = 'bugbell_cooldown:'.$errorKey;
 
-            // Cache the notification for the cooldown period
             Cache::put($cacheKey, true, Carbon::now()->addMinutes($cooldownMinutes));
         }
     }
@@ -87,9 +112,8 @@ class SlackNotifier
     /**
      * Generate a unique key for an error to track cooldown
      */
-    protected static function getErrorKey(Throwable $exception)
+    protected static function getErrorKey(Throwable $exception): string
     {
-        // Create a key based on error message and file to group similar errors
         $message = $exception->getMessage();
         $file = $exception->getFile();
         $line = $exception->getLine();
@@ -100,10 +124,13 @@ class SlackNotifier
     /**
      * Send a custom Slack notification (legacy method)
      */
-    public function notify($message, $webhookUrl = null)
+    public function notify($message, $webhookUrl = null): void
     {
+        if (! ExceptionReporter::isPackageEnabled()) {
+            return;
+        }
+
         try {
-            // Try to get webhook URL from database first, fallback to config
             $url = $webhookUrl;
 
             if (empty($url)) {
@@ -123,13 +150,10 @@ class SlackNotifier
 
             $response = Http::post($url, $message);
 
-            // Optionally, check the response if you need to handle errors
             if (! $response->successful()) {
-                // You can log an error or handle it as per your need
                 Log::error('Slack notification failed: '.$response->body());
             }
         } catch (Throwable $innerException) {
-            // Log the inner exception if needed
             Log::error('Error sending Slack notification: '.$innerException->getMessage());
         }
     }

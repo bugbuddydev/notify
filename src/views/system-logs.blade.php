@@ -1,9 +1,15 @@
 @extends('slack-notifier::layouts.app')
 
 @section('content')
-<div class="h-[calc(100vh-8rem)] flex flex-col md:flex-row gap-6" id="layoutContainer">
+<div
+    id="layoutContainer"
+    class="log-viewer-layout flex w-full max-w-full min-h-0 flex-col gap-4 overflow-hidden md:flex-row md:gap-6 h-[calc(100dvh-12rem)] max-lg:h-[calc(100dvh-17rem)] max-md:h-[calc(100dvh-22rem)]"
+>
     <!-- Sidebar: File List -->
-    <div id="fileSidebar" class="w-full md:w-1/4 bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-stone-200 dark:border-slate-700 flex flex-col overflow-hidden transition-all duration-300">
+    <div
+        id="fileSidebar"
+        class="flex w-full min-h-0 max-h-[35vh] shrink-0 flex-col overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm transition-all duration-300 dark:border-slate-700 dark:bg-slate-800 md:max-h-none md:h-auto md:w-1/4 md:shrink md:max-w-[280px]"
+    >
         <div class="p-4 border-b border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800/50 flex justify-between items-start">
             <div>
                 <h2 class="text-lg font-semibold text-stone-900 dark:text-slate-100">Log Files</h2>
@@ -28,9 +34,12 @@
     </div>
 
     <!-- Main: Content -->
-    <div id="mainContent" class="w-full md:w-3/4 bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-stone-200 dark:border-slate-700 flex flex-col overflow-hidden transition-all duration-300">
-        <div class="p-4 border-b border-stone-200 dark:border-slate-700 flex justify-between items-center bg-stone-50 dark:bg-slate-800/50">
-            <div class="flex items-center space-x-3">
+    <div
+        id="mainContent"
+        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm transition-all duration-300 dark:border-slate-700 dark:bg-slate-800 md:min-w-0"
+    >
+        <div class="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-stone-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+            <div class="flex min-w-0 flex-1 items-center space-x-3">
                  <!-- Expand Button (Hidden by default) -->
                  <button id="expandSidebarBtn" onclick="toggleSidebar()" class="hidden text-stone-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 p-1.5 rounded-md hover:bg-stone-200 dark:hover:bg-slate-700 transition-colors mr-2" title="Show File List">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -38,12 +47,12 @@
                     </svg>
                  </button>
 
-                 <div>
-                     <h2 class="text-lg font-semibold text-stone-900 dark:text-slate-100" id="currentFilename">Select a file</h2>
-                     <p class="text-xs text-stone-500 dark:text-slate-400" id="currentFileSize"></p>
+                 <div class="min-w-0">
+                     <h2 class="truncate text-lg font-semibold text-stone-900 dark:text-slate-100" id="currentFilename">Select a file</h2>
+                     <p class="truncate text-xs text-stone-500 dark:text-slate-400" id="currentFileSize"></p>
                  </div>
             </div>
-            <div id="fileActions" class="hidden">
+            <div id="fileActions" class="hidden shrink-0">
                 <a id="downloadLink" href="#" class="inline-flex items-center px-3 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded hover:bg-indigo-700 transition">
                     <svg class="w-3 h-3 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
@@ -52,7 +61,7 @@
                 </a>
             </div>
         </div>
-        <div class="flex-1 overflow-auto bg-stone-100 dark:bg-[#0f172a] p-4" id="logContentArea">
+        <div class="min-h-0 flex-1 overflow-auto overflow-x-hidden bg-stone-100 p-4 dark:bg-[#0f172a]" id="logContentArea">
             <div class="flex h-full items-center justify-center text-slate-500">
                 <div class="text-center">
                     <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -81,16 +90,10 @@ function toggleSidebar() {
     // Check if hidden by checking display or class
     // We toggle a 'hidden' class on desktop mainly
     if (sidebar.classList.contains('hidden')) {
-        // Show
         sidebar.classList.remove('hidden');
-        mainContent.classList.remove('md:w-full');
-        mainContent.classList.add('md:w-3/4');
         expandBtn.classList.add('hidden');
     } else {
-        // Hide
         sidebar.classList.add('hidden');
-        mainContent.classList.remove('md:w-3/4');
-        mainContent.classList.add('md:w-full');
         expandBtn.classList.remove('hidden');
     }
 }
@@ -160,7 +163,7 @@ async function loadLogContent(filename, size) {
             const raw = result.data.content;
             const parts = raw.split(/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/g);
             
-            let html = '<div class="space-y-3 pb-8 max-w-full">';
+            let html = '<div class="min-w-0 w-full max-w-full space-y-3 overflow-x-hidden pb-8">';
             let entryCount = 0;
 
             if(parts[0] && parts[0].trim() !== "") {
@@ -197,8 +200,8 @@ async function loadLogContent(filename, size) {
                 }
 
                 html += `
-                    <div class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-lg shadow-sm hover:shadow-md transition-shadow min-w-0">
-                        <div class="px-4 py-2 bg-stone-50 dark:bg-slate-800/50 border-b border-stone-100 dark:border-slate-800 flex justify-between items-center">
+                    <div class="min-w-0 max-w-full overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+                        <div class="flex items-center justify-between gap-2 border-b border-stone-100 bg-stone-50 px-4 py-2 dark:border-slate-800 dark:bg-slate-800/50">
                             <div class="flex items-center space-x-3">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white ${levelColor}">${level}</span>
                                 <span class="text-xs text-stone-500 dark:text-slate-400 font-mono">${date}</span>
@@ -217,7 +220,7 @@ async function loadLogContent(filename, size) {
                                 </summary>
                                 <div class="mt-2 bg-stone-100 dark:bg-[#0b1120] rounded p-3 border border-stone-200 dark:border-slate-800 w-full overflow-hidden">
                                      <div class="overflow-x-auto max-w-full">
-                                        <pre class="text-[10px] text-stone-600 dark:text-slate-400 font-mono leading-relaxed whitespace-pre">${escapeHtml(stackTrace.trim())}</pre>
+                                        <pre class="text-[10px] text-stone-600 dark:text-slate-400 font-mono leading-relaxed whitespace-pre-wrap break-all">${escapeHtml(stackTrace.trim())}</pre>
                                      </div>
                                 </div>
                             </details>
@@ -230,7 +233,7 @@ async function loadLogContent(filename, size) {
             html += '</div>';
 
             if(entryCount === 0) {
-                 contentArea.innerHTML = `<pre class="p-4 text-xs font-mono text-slate-300 whitespace-pre-wrap">${escapeHtml(raw)}</pre>`;
+                 contentArea.innerHTML = `<pre class="max-w-full break-all p-4 font-mono text-xs whitespace-pre-wrap text-slate-300">${escapeHtml(raw)}</pre>`;
             } else {
                  contentArea.innerHTML = html;
                  contentArea.scrollTop = contentArea.scrollHeight;

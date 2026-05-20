@@ -421,7 +421,7 @@ async function testNotification(receiver) {
 
         const result = await response.json();
 
-        if (result.success) {
+        if (response.ok && result.success) {
             showNotification(`Test notification sent to ${receiver}!`, 'success');
         } else {
             showNotification(result.message || 'Failed to send test notification', 'error');

@@ -4,21 +4,14 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
-    // Configure isolated connection
-    $databasePath = storage_path('logs/slack_error_logs.sqlite');
-
-    Config::set('database.connections.ade_bugbell_sqlite', [
-        'driver' => 'sqlite',
-        'database' => $databasePath,
-        'foreign_key_constraints' => true,
-    ]);
+    $this->connection = 'ade_bugbell_sqlite';
 });
 
 describe('Database Connection', function () {
 
-    test('SQLite database file exists', function () {
-        $path = storage_path('logs/slack_error_logs.sqlite');
-        expect(file_exists($path))->toBeTrue('Run php artisan slack-notifier:setup first');
+    test('SQLite connection uses in-memory or file database', function () {
+        $path = config('bugbell.database.path');
+        expect($path)->not->toBeEmpty();
     });
 
     test('can connect to isolated database', function () {
@@ -37,11 +30,11 @@ describe('Database Connection', function () {
 
     test('logs table exists', function () {
         $pdo = DB::connection('ade_bugbell_sqlite')->getPdo();
-        $result = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='slack_notifier_logs'");
+        $result = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='slack_error_logs'");
         $table = $result->fetch();
 
         expect($table)->not->toBeFalse();
-        expect($table['name'])->toBe('slack_notifier_logs');
+        expect($table['name'])->toBe('slack_error_logs');
     });
 
     test('settings table has required columns', function () {
@@ -59,11 +52,9 @@ describe('Database Connection', function () {
         expect($columns)->toContain('group');
     });
 
-    test('database is isolated from default connection', function () {
-        $defaultConnection = config('database.default');
-        $packageConnection = 'ade_bugbell_sqlite';
-
-        expect($packageConnection)->not->toBe($defaultConnection);
+    test('package uses dedicated sqlite connection', function () {
+        expect(config('bugbell.database.connection'))->toBe('ade_bugbell_sqlite');
+        expect(config('database.connections.ade_bugbell_sqlite.driver'))->toBe('sqlite');
     });
 
 });

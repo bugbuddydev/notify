@@ -30,7 +30,7 @@ php artisan vendor:publish --tag=slack-notifier-config
 
 That's it! The dashboard is now available at `/bugbell`
 
-**Default Login:** `admin` / `admin` (change via Settings UI or .env)
+**Default Login:** Set `BUGBELL_AUTH_USERNAME` and `BUGBELL_AUTH_PASSWORD` in `.env` (credentials are **not** stored in the database).
 
 ## Configuration
 
@@ -70,11 +70,17 @@ BUGBELL_MAIL_TO=admin@example.com
 TEAMS_ENABLED=false
 TEAMS_WEBHOOK_URL=https://outlook.office.com/webhook/xxx
 
-# Authentication
+# Authentication (required for dashboard/API — env only, never saved to SQLite)
 BUGBELL_AUTH_USERNAME=admin
 BUGBELL_AUTH_PASSWORD=your_secure_password
 BUGBELL_JWT_SECRET=your_jwt_secret
+BUGBELL_REQUIRE_JWT_SECRET=true
 BUGBELL_SESSION_TIMEOUT=120
+
+# Queued notifications (recommended in production)
+BUGBELL_QUEUE_NOTIFICATIONS=true
+BUGBELL_QUEUE_CONNECTION=redis
+BUGBELL_QUEUE_NAME=default
 
 # Storage & Retention
 BUGBELL_STORAGE=sqlite
@@ -138,9 +144,10 @@ Access at: `http://your-app.com/bugbell`
 - Test notification buttons
 
 ### Authentication
-- Default: `admin` / `admin`
-- Change via Settings UI or environment variables
-- JWT-based API authentication
+- Credentials and JWT secret are **environment variables only**
+- Dashboard pages are protected with **server-side** JWT middleware (cookie or session)
+- API routes require `Authorization: Bearer <token>` from `/api/error-logs/auth/login`
+- In production, set `BUGBELL_JWT_SECRET` or login will be rejected
 
 ## Telegram Setup
 
@@ -203,14 +210,23 @@ class CustomErrorLogger extends ErrorLogService
 }
 ```
 
+## Production checklist
+
+1. Set `BUGBELL_ENABLED=true` only where needed; use `false` to disable entirely.
+2. Set strong `BUGBELL_AUTH_USERNAME`, `BUGBELL_AUTH_PASSWORD`, and `BUGBELL_JWT_SECRET`.
+3. Run a queue worker when `BUGBELL_QUEUE_NOTIFICATIONS=true`.
+4. Restrict `/bugbell` via VPN/firewall or set `BUGBELL_UI_ENABLED=false` on public apps.
+5. Re-run `php artisan slack-notifier:setup` after upgrade to purge legacy DB auth rows.
+
 ## Troubleshooting
 
 | Issue | Solution |
 |-------|----------|
 | Dashboard not accessible | Check `BUGBELL_UI_ENABLED=true` |
 | Errors not logged | Check `BUGBELL_ENABLED=true` |
-| Notifications not sent | Verify webhook/token in Settings |
-| Login fails | Run `php artisan slack-notifier:setup` to reset defaults |
+| Notifications not sent | Verify webhook/token in Settings; ensure queue worker is running |
+| Login fails in production | Set `BUGBELL_JWT_SECRET` and auth credentials in `.env` |
+| 404 noise in Slack | Built-in ignore list skips 404/422/validation errors; customize `bugbell.exceptions` config |
 
 ## License
 
